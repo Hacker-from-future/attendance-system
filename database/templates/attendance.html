@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="fw-bold mb-4">Attendance Tracker</h3>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card card-modern p-4">
+            <h5 class="fw-bold mb-3">Mark / Update Attendance</h5>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Employee</label>
+                    <select name="emp_id" class="form-select" required>
+                        {% for e in employees %}
+                            <option value="{{ e.emp_id }}">{{ e.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Date</label>
+                    <input type="date" name="att_date" class="form-control" value="{{ today }}" required>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Check-In</label>
+                        <input type="time" name="check_in" class="form-control">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Check-Out</label>
+                        <input type="time" name="check_out" class="form-control">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold">Status</label>
+                    <select name="status" class="form-select" required>
+                        <option value="Present">Present</option>
+                        <option value="Late">Late</option>
+                        <option value="Half-Day">Half-Day</option>
+                        <option value="Absent">Absent</option>
+                        <option value="On Leave">On Leave</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-pill">Save Record</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card card-modern p-4">
+            <h5 class="fw-bold mb-3">Monthly Summary <span class="badge bg-primary bg-opacity-10 text-primary ms-2 small">SQL VIEW</span></h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Employee</th>
+                            <th>Department</th>
+                            <th>Present</th>
+                            <th>Late</th>
+                            <th>Absent</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in summary %}
+                        <tr>
+                            <td><span class="badge bg-light text-dark border">{{ s.month_year }}</span></td>
+                            <td class="fw-semibold">{{ s.employee_name }}</td>
+                            <td>{{ s.dept_name }}</td>
+                            <td class="text-success fw-bold">{{ s.present_days }}</td>
+                            <td class="text-warning fw-bold">{{ s.late_days }}</td>
+                            <td class="text-danger fw-bold">{{ s.absent_days }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

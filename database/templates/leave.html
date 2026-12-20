@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="fw-bold mb-4">Leave Management</h3>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card card-modern p-4">
+            <h5 class="fw-bold mb-3">Apply for Leave</h5>
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Employee</label>
+                    <select name="emp_id" class="form-select" required>
+                        {% for e in employees %}
+                            <option value="{{ e.emp_id }}">{{ e.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Leave Type</label>
+                    <select name="leave_type_id" class="form-select" required>
+                        {% for lt in leave_types %}
+                            <option value="{{ lt.leave_type_id }}">{{ lt.type_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Start Date</label>
+                        <input type="date" name="start_date" class="form-control" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">End Date</label>
+                        <input type="date" name="end_date" class="form-control" required>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold">Reason</label>
+                    <textarea name="reason" class="form-control" rows="2" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 rounded-pill">Submit Request</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card card-modern p-4 mb-4">
+            <h5 class="fw-bold mb-3">Leave Requests <span class="badge bg-info bg-opacity-10 text-info ms-2 small">Auto-Deduct Trigger</span></h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Type</th>
+                            <th>Dates (Days)</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in requests %}
+                        <tr>
+                            <td class="fw-semibold">{{ r.emp_name }}</td>
+                            <td>{{ r.type_name }}</td>
+                            <td>{{ r.start_date }} to {{ r.end_date }} <small class="text-muted">({{ r.total_days }}d)</small></td>
+                            <td>
+                                {% if r.status == 'Approved' %}
+                                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">Approved</span>
+                                {% elif r.status == 'Rejected' %}
+                                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3">Rejected</span>
+                                {% else %}
+                                    <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.status == 'Pending' %}
+                                    <a href="{{ url_for('leave_action', req_id=r.request_id, action='Approved') }}" class="btn btn-sm btn-success rounded-pill px-3">Approve</a>
+                                    <a href="{{ url_for('leave_action', req_id=r.request_id, action='Rejected') }}" class="btn btn-sm btn-outline-danger rounded-pill px-3">Reject</a>
+                                {% else %}
+                                    <span class="text-muted small">Processed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card card-modern p-4">
+            <h5 class="fw-bold mb-3">Live Leave Balances (Current Year)</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Leave Type</th>
+                            <th>Allocated</th>
+                            <th>Used</th>
+                            <th>Remaining</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in balances %}
+                        <tr>
+                            <td class="fw-semibold">{{ b.emp_name }}</td>
+                            <td>{{ b.type_name }}</td>
+                            <td>{{ b.total_allocated }}</td>
+                            <td>{{ b.days_used }}</td>
+                            <td class="fw-bold text-primary">{{ b.days_remaining }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

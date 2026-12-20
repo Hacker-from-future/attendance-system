@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AttendX — Employee Attendance & Leave Management System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        sidebar: '#0f172a',
+                        sidebarHover: '#1e293b',
+                        accent: '#3b82f6',
+                        surfaceLight: '#f1f5f9',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        /* Smooth custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+        .view-section {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-surfaceLight text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex overflow-x-hidden">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-sidebar text-slate-300 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shrink-0 shadow-xl">
+        <div>
+            <!-- Brand Header -->
+            <div class="h-16 px-6 flex items-center justify-between border-b border-slate-800/80">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30">
+                        <i class="fa-solid fa-calendar-check text-base"></i>
+                    </div>
+                    <div>
+                        <span class="text-white font-bold text-lg tracking-tight leading-none block">AttendX</span>
+                        <span class="text-[10px] font-semibold text-blue-400 uppercase tracking-wider">DBMS Lab Edition</span>
+                    </div>
+                </div>
+                <button class="lg:hidden text-slate-400 hover:text-white p-1" onclick="toggleSidebar()" aria-label="Close Sidebar">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="p-4 space-y-1.5">
+                <p class="px-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Main Menu</p>
+                
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 bg-blue-600 text-white shadow-md shadow-blue-600/20">
+                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+                    <span>Overview Dashboard</span>
+                </button>
+
+                <button onclick="switchTab('employees')" data-tab="employees" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-sidebarHover hover:text-white transition-all duration-150">
+                    <i class="fa-solid fa-users w-5 text-center"></i>
+                    <span>Employees Directory</span>
+                </button>
+
+                <button onclick="switchTab('attendance')" data-tab="attendance" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-sidebarHover hover:text-white transition-all duration-150">
+                    <i class="fa-solid fa-clock w-5 text-center"></i>
+                    <span>Attendance Tracker</span>
+                </button>
+
+                <button onclick="switchTab('leaves')" data-tab="leaves" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-sidebarHover hover:text-white transition-all duration-150">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-envelope-open-text w-5 text-center"></i>
+                        <span>Leave Management</span>
+                    </div>
+                    <span id="sidebarPendingBadge" class="bg-amber-500/20 text-amber-400 text-xs font-bold px-2 py-0.5 rounded-full">2</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Database Status Card in Sidebar Footer -->
+        <div class="p-4 border-t border-slate-800/80">
+            <div class="bg-slate-800/60 rounded-xl p-3.5 border border-slate-700/50">
+                <div class="flex items-center gap-2 mb-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="text-xs font-semibold text-white">MySQL 8.0 Connected</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Schema: <code class="text-blue-300">emp_attendance_db</code><br>
+                    Trigger: <code class="text-emerald-300">after_leave_approved</code>
+                </p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Header Bar -->
+        <header class="h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-20 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Open Menu">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+                <div>
+                    <h1 id="pageTitle" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">Overview Dashboard</h1>
+                    <p id="pageSubtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Real-time workforce metrics & attendance insights</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <!-- Live Clock -->
+                <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70">
+                    <i class="fa-regular fa-clock text-blue-500"></i>
+                    <span id="liveClock">Loading...</span>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button onclick="toggleDarkMode()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-colors border border-slate-200/70 dark:border-slate-700/70" title="Toggle Light/Dark Mode">
+                    <i id="themeIcon" class="fa-solid fa-moon"></i>
+                </button>
+
+                <!-- Admin Profile Chip -->
+                <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200 dark:border-slate-800">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-sm">
+                        HR
+                    </div>
+                    <div class="hidden sm:block leading-tight">
+                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">HR Admin</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">root@localhost</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic View Container -->
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+            <!-- ========================================== -->
+            <!-- VIEW 1: OVERVIEW DASHBOARD                 -->
+            <!-- ========================================== -->
+            <section id="view-dashboard" class="view-section space-y-6">
+                <!-- Quick Actions Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-semibold border border-blue-200/60 dark:border-blue-800/60">
+                            <i class="fa-solid fa-database"></i> 3NF Normalized Schema
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openAddEmployeeModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-sm">
+                            <i class="fa-solid fa-user-plus text-blue-500"></i> Add Employee
+                        </button>
+                        <button onclick="switchTab('attendance')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors shadow-md shadow-blue-600/20">
+                            <i class="fa-solid fa-check-to-slot"></i> Mark Attendance
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+                    <!-- Active Employees -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-800 hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Employees</p>
+                                <h3 id="kpiTotalEmployees" class="text-3xl font-extrabold text-slate-900 dark:text-white mt-1.5">6</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-3 font-medium flex items-center gap-1">
+                            <i class="fa-solid fa-circle-check"></i> All departments active
+                        </p>
+                    </div>
+
+                    <!-- Present Today -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-800 hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Present Today</p>
+                                <h3 id="kpiPresentToday" class="text-3xl font-extrabold text-slate-900 dark:text-white mt-1.5">3</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-user-check"></i>
+                            </div>
+                        </div>
+                        <p id="kpiAttendanceRate" class="text-xs text-slate-500 dark:text-slate-400 mt-3 font-medium">On-time check-ins logged</p>
+                    </div>
+
+                    <!-- Late Arrivals -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-800 hover:shadow-md transition-shadow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Late Arrivals</p>
+                                <h3 id="kpiLateToday" class="text-3xl font-extrabold text-slate-900 dark:text-white mt-1.5">1</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-clock-rotate-left"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-amber-600 dark:text-amber-400 mt-3 font-medium">After 09:30 AM threshold</p>
+                    </div>
+
+                    <!-- Pending Leave Requests -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-800 hover:shadow-md transition-shadow cursor-pointer" onclick="switchTab('leaves')">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending Leaves</p>
+                                <h3 id="kpiPendingLeaves" class="text-3xl font-extrabold text-slate-900 dark:text-white mt-1.5">2</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl">
+                                <i class="fa-solid fa-hourglass-half"></i>
+                            </div>
+                        </div>
+                        <p class="text-xs text-blue-600 dark:text-blue-400 mt-3 font-medium flex items-center gap-1">
+                            Review requests <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Charts Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Bar Chart -->
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/70 dark:border-slate-800">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-slate-900 dark:text-white">Weekly Attendance Trend</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Present, Late & Absent distribution</p>
+                            </div>
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">This Week</span>
+                        </div>
+                        <div class="relative h-64 w-full">
+                            <canvas id="weeklyAttendanceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Doughnut Chart -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/70 dark:border-slate-800 flex flex-col">
+                        <div class="mb-4">
+                            <h3 class="font-bold text-slate-900 dark:text-white">Today's Breakdown</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Live status distribution</p>
+                        </div>
+                        <div class="relative h-56 w-full flex items-center justify-center my-auto">
+                            <canvas id="todayBreakdownChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Today's Attendance Log Table -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-900 dark:text-white">Today's Attendance Log</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Live feed from <code class="text-blue-600 dark:text-blue-400">Attendance</code> table</p>
+                        </div>
+                        <button onclick="switchTab('attendance')" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                            Update Records →
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
+                                    <th class="px-6 py-3.5">Employee</th>
+                                    <th class="px-6 py-3.5">Department</th>
+                                    <th class="px-6 py-3.5">Check-In</th>
+                                    <th class="px-6 py-3.5">Check-Out</th>
+                                    <th class="px-6 py-3.5">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboardAttendanceBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VIEW 2: EMPLOYEES DIRECTORY                -->
+            <!-- ========================================== -->
+            <section id="view-employees" class="view-section hidden space-y-6">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex flex-col sm:flex-row gap-3 flex-1">
+                        <!-- Search -->
+                        <div class="relative flex-1 max-w-md">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input id="empSearchInput" type="text" oninput="renderEmployees()" placeholder="Search by name, role, or email..." class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                        </div>
+                        <!-- Department Filter -->
+                        <select id="empDeptFilter" onchange="renderEmployees()" class="px-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="All">All Departments</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Human Resources">Human Resources</option>
+                            <option value="Sales">Sales</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Design">Design</option>
+                        </select>
+                    </div>
+                    <button onclick="openAddEmployeeModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors shadow-md shadow-blue-600/20 shrink-0">
+                        <i class="fa-solid fa-user-plus"></i> Add Employee
+                    </button>
+                </div>
+
+                <!-- Employees Table -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
+                                    <th class="px-6 py-3.5">ID</th>
+                                    <th class="px-6 py-3.5">Employee</th>
+                                    <th class="px-6 py-3.5">Role</th>
+                                    <th class="px-6 py-3.5">Department</th>
+                                    <th class="px-6 py-3.5">Join Date</th>
+                                    <th class="px-6 py-3.5">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="employeesTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VIEW 3: ATTENDANCE TRACKER                 -->
+            <!-- ========================================== -->
+            <section id="view-attendance" class="view-section hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Mark / Update Attendance Form -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/70 dark:border-slate-800 h-fit">
+                        <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-1">Mark / Update Attendance</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Enforces <code class="text-blue-600 dark:text-blue-400">UNIQUE(emp_id, att_date)</code></p>
+                        
+                        <form id="attendanceForm" onsubmit="handleMarkAttendance(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Employee</label>
+                                <select id="attEmpSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <!-- Populated via JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Date</label>
+                                <input id="attDateInput" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Check-In</label>
+                                    <input id="attCheckIn" type="time" value="09:05" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Check-Out</label>
+                                    <input id="attCheckOut" type="time" value="18:00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Status</label>
+                                <select id="attStatusSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="Present">Present</option>
+                                    <option value="Late">Late</option>
+                                    <option value="Absent">Absent</option>
+                                    <option value="On Leave">On Leave</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors shadow-md shadow-blue-600/20 mt-2">
+                                <i class="fa-solid fa-floppy-disk mr-1.5"></i> Save Attendance Record
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Monthly Attendance Summary View -->
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 overflow-hidden h-fit">
+                        <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-slate-900 dark:text-white text-lg">Monthly Attendance Summary</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Aggregated per employee across December 2026</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-[11px] font-bold border border-indigo-200/70 dark:border-indigo-800/70">
+                                <i class="fa-solid fa-eye"></i> SQL VIEW: Monthly_Attendance_Summary
+                            </span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
+                                        <th class="px-6 py-3.5">Employee</th>
+                                        <th class="px-6 py-3.5">Department</th>
+                                        <th class="px-4 py-3.5 text-center">Present</th>
+                                        <th class="px-4 py-3.5 text-center">Late</th>
+                                        <th class="px-4 py-3.5 text-center">Absent</th>
+                                        <th class="px-4 py-3.5 text-center">Leave</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="monthlySummaryBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- VIEW 4: LEAVE MANAGEMENT                   -->
+            <!-- ========================================== -->
+            <section id="view-leaves" class="view-section hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Apply for Leave Form -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200/70 dark:border-slate-800 h-fit">
+                        <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-1">Apply for Leave</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Inserts a <code class="text-amber-600 dark:text-amber-400">Pending</code> row into <code>Leave_Requests</code></p>
+
+                        <form id="leaveForm" onsubmit="handleApplyLeave(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Employee</label>
+                                <select id="leaveEmpSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <!-- Populated via JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Leave Type</label>
+                                <select id="leaveTypeSelect" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="Casual Leave">Casual Leave</option>
+                                    <option value="Sick Leave">Sick Leave</option>
+                                    <option value="Earned Leave">Earned Leave</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Start Date</label>
+                                    <input id="leaveStartDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">End Date</label>
+                                    <input id="leaveEndDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Reason</label>
+                                <textarea id="leaveReason" rows="2" required placeholder="Brief reason for leave..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors shadow-md shadow-blue-600/20">
+                                <i class="fa-solid fa-paper-plane mr-1.5"></i> Submit Leave Request
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Leave Requests & Balances -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <!-- Leave Requests Table -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+                            <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="font-bold text-slate-900 dark:text-white text-lg">Leave Requests</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Approving triggers automatic balance deduction</p>
+                                </div>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold border border-emerald-200/70 dark:border-emerald-800/70">
+                                    <i class="fa-solid fa-bolt"></i> Trigger: after_leave_approved
+                                </span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
+                                            <th class="px-6 py-3.5">Employee</th>
+                                            <th class="px-4 py-3.5">Type</th>
+                                            <th class="px-4 py-3.5">Dates & Days</th>
+                                            <th class="px-4 py-3.5">Status</th>
+                                            <th class="px-6 py-3.5 text-right">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="leaveRequestsBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                                        <!-- Populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Live Leave Balances Table -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 overflow-hidden">
+                            <div class="p-6 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="font-bold text-slate-900 dark:text-white text-lg">Live Leave Balances (2026)</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"><code class="text-blue-600 dark:text-blue-400">days_remaining</code> is a generated column (<code>total_allocated - days_used</code>)</p>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
+                                            <th class="px-6 py-3.5">Employee</th>
+                                            <th class="px-4 py-3.5 text-center">Casual Left</th>
+                                            <th class="px-4 py-3.5 text-center">Sick Left</th>
+                                            <th class="px-4 py-3.5 text-center">Earned Left</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="leaveBalancesBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                                        <!-- Populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Add Employee Modal -->
+    <div id="addEmployeeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md overflow-hidden transform transition-all">
+            <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 dark:text-white text-lg">Add New Employee</h3>
+                <button onclick="closeAddEmployeeModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="addEmployeeForm" onsubmit="handleAddEmployee(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">First Name</label>
+                        <input id="newEmpFirst" type="text" required placeholder="e.g. Kabir" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Last Name</label>
+                        <input id="newEmpLast" type="text" required placeholder="e.g. Mehta" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Work Email</label>
+                    <input id="newEmpEmail" type="email" required placeholder="kabir.mehta@attendx.in" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Role</label>
+                        <input id="newEmpRole" type="text" required placeholder="Backend Developer" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Department</label>
+                        <select id="newEmpDept" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Engineering">Engineering</option>
+                            <option value="Human Resources">Human Resources</option>
+                            <option value="Sales">Sales</option>
+                            <option value="Finance">Finance</option>
+                            <option value="Design">Design</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Join Date</label>
+                    <input id="newEmpJoinDate" type="date" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeAddEmployeeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-md shadow-blue-600/20">Save Employee</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Application JavaScript -->
+    <script>
+        // ==========================================
+        // INITIAL STATE (Simulating MySQL Tables)
+        // ==========================================
+        const state = {
+            employees: [
+                { id: 1, firstName: 'Aarav', lastName: 'Sharma', email: 'aarav.sharma@attendx.in', role: 'Software Engineer', dept: 'Engineering', joinDate: '2024-01-15', status: 'Active', color: 'from-blue-500 to-indigo-600' },
+                { id: 2, firstName: 'Priya', lastName: 'Patel', email: 'priya.patel@attendx.in', role: 'HR Manager', dept: 'Human Resources', joinDate: '2023-06-10', status: 'Active', color: 'from-emerald-500 to-teal-600' },
+                { id: 3, firstName: 'Rohan', lastName: 'Verma', email: 'rohan.verma@attendx.in', role: 'Sales Executive', dept: 'Sales', joinDate: '2024-03-01', status: 'Active', color: 'from-amber-500 to-orange-600' },
+                { id: 4, firstName: 'Sneha', lastName: 'Nair', email: 'sneha.nair@attendx.in', role: 'Financial Analyst', dept: 'Finance', joinDate: '2023-11-20', status: 'Active', color: 'from-purple-500 to-pink-600' },
+                { id: 5, firstName: 'Vikram', lastName: 'Iyer', email: 'vikram.iyer@attendx.in', role: 'Database Architect', dept: 'Engineering', joinDate: '2022-08-05', status: 'Active', color: 'from-cyan-500 to-blue-600' },
+                { id: 6, firstName: 'Ananya', lastName: 'Das', email: 'ananya.das@attendx.in', role: 'UI/UX Designer', dept: 'Design', joinDate: '2025-02-12', status: 'Active', color: 'from-rose-500 to-red-600' }
+            ],
+            todayAttendance: [
+                { empId: 1, checkIn: '09:08', checkOut: '18:02', status: 'Present' },
+                { empId: 2, checkIn: '09:42', checkOut: '18:15', status: 'Late' },
+                { empId: 3, checkIn: null, checkOut: null, status: 'Absent' },
+                { empId: 4, checkIn: '09:01', checkOut: '17:55', status: 'Present' },
+                { empId: 5, checkIn: '08:55', checkOut: '18:10', status: 'Present' },
+                { empId: 6, checkIn: null, checkOut: null, status: 'On Leave' }
+            ],
+            monthlySummary: [
+                { empId: 1, present: 16, late: 1, absent: 0, leave: 1 },
+                { empId: 2, present: 14, late: 3, absent: 0, leave: 1 },
+                { empId: 3, present: 13, late: 2, absent: 2, leave: 1 },
+                { empId: 4, present: 17, late: 0, absent: 0, leave: 1 },
+                { empId: 5, present: 18, late: 0, absent: 0, leave: 0 },
+                { empId: 6, present: 14, late: 1, absent: 1, leave: 2 }
+            ],
+            leaveRequests: [
+                { id: 101, empId: 1, type: 'Casual Leave', startDate: '2026-12-22', endDate: '2026-12-23', days: 2, reason: 'Family function', status: 'Pending' },
+                { id: 102, empId: 3, type: 'Sick Leave', startDate: '2026-12-21', endDate: '2026-12-21', days: 1, reason: 'Medical checkup', status: 'Pending' },
+                { id: 103, empId: 6, type: 'Earned Leave', startDate: '2026-12-19', endDate: '2026-12-20', days: 2, reason: 'Outstation travel', status: 'Approved' }
+            ],
+            leaveBalances: [
+                { empId: 1, casual: 10, sick: 10, earned: 15 },
+                { empId: 2, casual: 11, sick: 9, earned: 15 },
+                { empId: 3, casual: 12, sick: 10, earned: 12 },
+                { empId: 4, casual: 12, sick: 8, earned: 15 },
+                { empId: 5, casual: 11, sick: 10, earned: 14 },
+                { empId: 6, casual: 9, sick: 9, earned: 13 }
+            ]
+        };
+
+        const avatarColors = [
+            'from-blue-500 to-indigo-600',
+            'from-emerald-500 to-teal-600',
+            'from-amber-500 to-orange-600',
+            'from-purple-500 to-pink-600',
+            'from-cyan-500 to-blue-600',
+            'from-rose-500 to-red-600'
+        ];
+
+        let weeklyChart = null;
+        let breakdownChart = null;
+
+        // ==========================================
+        // HELPERS
+        // ==========================================
+        function getEmp(id) {
+            return state.employees.find(e => e.id === Number(id));
+        }
+
+        function getInitials(emp) {
+            return `${emp.firstName[0] || ''}${emp.lastName[0] || ''}`.toUpperCase();
+        }
+
+        function getStatusBadge(status) {
+            const styles = {
+                'Present': 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800',
+                'Late': 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800',
+                'Absent': 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800',
+                'On Leave': 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/30 dark:text-sky-400 dark:border-sky-800',
+                'Pending': 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800',
+                'Approved': 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800',
+                'Rejected': 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800',
+                'Active': 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800'
+            };
+            const dot = {
+                'Present': 'bg-emerald-500',
+                'Late': 'bg-amber-500',
+                'Absent': 'bg-rose-500',
+                'On Leave': 'bg-sky-500',
+                'Pending': 'bg-amber-500',
+                'Approved': 'bg-emerald-500',
+                'Rejected': 'bg-rose-500',
+                'Active': 'bg-emerald-500'
+            };
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${styles[status] || ''}">
+                        <span class="w-1.5 h-1.5 rounded-full ${dot[status] || ''}"></span>${status}
+                    </span>`;
+        }
+
+        function showToast(title, message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'border-emerald-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100',
+                info: 'border-blue-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100',
+                warning: 'border-amber-500 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-500',
+                info: 'fa-bolt text-blue-500',
+                warning: 'fa-circle-info text-amber-500'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border-l-4 ${colors[type]} border border-slate-200/70 dark:border-slate-700/70 transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icons[type]} text-lg mt-0.5"></i>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold leading-snug">${title}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">${message}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4200);
+        }
+
+        // ==========================================
+        // NAVIGATION & THEME
+        // ==========================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tabName;
+                if (isActive) {
+                    btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 bg-blue-600 text-white shadow-md shadow-blue-600/20';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-sidebarHover hover:text-white transition-all duration-150';
+                }
+            });
+
+            const titles = {
+                dashboard: ['Overview Dashboard', 'Real-time workforce metrics & attendance insights'],
+                employees: ['Employees Directory', 'Search, filter, and manage active personnel'],
+                attendance: ['Attendance Tracker', 'Daily check-ins and SQL VIEW monthly aggregation'],
+                leaves: ['Leave Management', 'Approve requests with automatic balance triggers']
+            };
+            document.getElementById('pageTitle').textContent = titles[tabName][0];
+            document.getElementById('pageSubtitle').textContent = titles[tabName][1];
+
+            // Close mobile sidebar if open
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+                toggleSidebar();
+            }
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            sidebar.classList.toggle('-translate-x-full');
+            backdrop.classList.toggle('hidden');
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            html.classList.toggle('dark');
+            if (html.classList.contains('dark')) {
+                icon.className = 'fa-solid fa-sun';
+            } else {
+                icon.className = 'fa-solid fa-moon';
+            }
+            updateCharts();
+        }
+
+        function startLiveClock() {
+            const update = () => {
+                const now = new Date();
+                const options = { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                document.getElementById('liveClock').textContent = now.toLocaleString('en-IN', options);
+            };
+            update();
+            setInterval(update, 1000);
+        }
+
+        // ==========================================
+        // RENDER FUNCTIONS
+        // ==========================================
+        function populateEmployeeSelects() {
+            const options = state.employees.map(e => `<option value="${e.id}">${e.firstName} ${e.lastName} (${e.dept})</option>`).join('');
+            document.getElementById('attEmpSelect').innerHTML = options;
+            document.getElementById('leaveEmpSelect').innerHTML = options;
+        }
+
+        function renderDashboard() {
+            const total = state.employees.length;
+            const present = state.todayAttendance.filter(a => a.status === 'Present').length;
+            const late = state.todayAttendance.filter(a => a.status === 'Late').length;
+            const pending = state.leaveRequests.filter(r => r.status === 'Pending').length;
+
+            document.getElementById('kpiTotalEmployees').textContent = total;
+            document.getElementById('kpiPresentToday').textContent = present;
+            document.getElementById('kpiLateToday').textContent = late;
+            document.getElementById('kpiPendingLeaves').textContent = pending;
+            document.getElementById('sidebarPendingBadge').textContent = pending;
+
+            const pct = total ? Math.round(((present + late) / total) * 100) : 0;
+            document.getElementById('kpiAttendanceRate').textContent = `${pct}% active attendance rate today`;
+
+            // Today's Attendance Log Table
+            const tbody = document.getElementById('dashboardAttendanceBody');
+            tbody.innerHTML = state.todayAttendance.map(row => {
+                const emp = getEmp(row.empId);
+                if (!emp) return '';
+                return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-gradient-to-br ${emp.color} text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                    ${getInitials(emp)}
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-slate-900 dark:text-white leading-tight">${emp.firstName} ${emp.lastName}</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400">${emp.role}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-3.5 text-slate-600 dark:text-slate-300">${emp.dept}</td>
+                        <td class="px-6 py-3.5 font-mono text-xs text-slate-600 dark:text-slate-300">${row.checkIn || '—'}</td>
+                        <td class="px-6 py-3.5 font-mono text-xs text-slate-600 dark:text-slate-300">${row.checkOut || '—'}</td>
+                        <td class="px-6 py-3.5">${getStatusBadge(row.status)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            updateCharts();
+        }
+
+        function renderEmployees() {
+            const query = document.getElementById('empSearchInput').value.toLowerCase();
+            const dept = document.getElementById('empDeptFilter').value;
+
+            const filtered = state.employees.filter(e => {
+                const matchesSearch = `${e.firstName} ${e.lastName} ${e.email} ${e.role}`.toLowerCase().includes(query);
+                const matchesDept = dept === 'All' || e.dept === dept;
+                return matchesSearch && matchesDept;
+            });
+
+            const tbody = document.getElementById('employeesTableBody');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-10 text-center text-slate-400">No employees match your filter.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(emp => `
+                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <td class="px-6 py-3.5 font-mono text-xs text-slate-500 dark:text-slate-400">#${emp.id}</td>
+                    <td class="px-6 py-3.5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${emp.color} text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                ${getInitials(emp)}
+                            </div>
+                            <div>
+                                <p class="font-semibold text-slate-900 dark:text-white leading-tight">${emp.firstName} ${emp.lastName}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">${emp.email}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-3.5 text-slate-700 dark:text-slate-300 font-medium">${emp.role}</td>
+                    <td class="px-6 py-3.5">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium">${emp.dept}</span>
+                    </td>
+                    <td class="px-6 py-3.5 text-slate-600 dark:text-slate-400 text-xs">${emp.joinDate}</td>
+                    <td class="px-6 py-3.5">${getStatusBadge(emp.status)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderMonthlySummary() {
+            const tbody = document.getElementById('monthlySummaryBody');
+            tbody.innerHTML = state.monthlySummary.map(s => {
+                const emp = getEmp(s.empId);
+                if (!emp) return '';
+                return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                        <td class="px-6 py-3.5">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-gradient-to-br ${emp.color} text-white font-bold text-[10px] flex items-center justify-center shrink-0">${getInitials(emp)}</div>
+                                <span class="font-semibold text-slate-900 dark:text-white">${emp.firstName} ${emp.lastName}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-3.5 text-xs text-slate-500 dark:text-slate-400">${emp.dept}</td>
+                        <td class="px-4 py-3.5 text-center font-bold text-emerald-600 dark:text-emerald-400">${s.present}</td>
+                        <td class="px-4 py-3.5 text-center font-bold text-amber-600 dark:text-amber-400">${s.late}</td>
+                        <td class="px-4 py-3.5 text-center font-bold text-rose-600 dark:text-rose-400">${s.absent}</td>
+                        <td class="px-4 py-3.5 text-center font-bold text-sky-600 dark:text-sky-400">${s.leave}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderLeaves() {
+            const reqBody = document.getElementById('leaveRequestsBody');
+            reqBody.innerHTML = state.leaveRequests.map(r => {
+                const emp = getEmp(r.empId);
+                if (!emp) return '';
+                const actionHtml = r.status === 'Pending'
+                    ? `<div class="flex items-center justify-end gap-1.5">
+                            <button onclick="handleLeaveAction(${r.id}, 'Approved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors shadow-sm">Approve</button>
+                            <button onclick="handleLeaveAction(${r.id}, 'Rejected')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-xs font-semibold transition-colors">Reject</button>
+                       </div>`
+                    : `<span class="text-xs text-slate-400 font-medium">Processed</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                        <td class="px-6 py-3.5">
+                            <p class="font-semibold text-slate-900 dark:text-white leading-tight">${emp.firstName} ${emp.lastName}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]" title="${r.reason}">${r.reason}</p>
+                        </td>
+                        <td class="px-4 py-3.5 text-xs font-medium text-slate-600 dark:text-slate-300">${r.type}</td>
+                        <td class="px-4 py-3.5">
+                            <p class="text-xs font-mono text-slate-700 dark:text-slate-300">${r.startDate} → ${r.endDate}</p>
+                            <span class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">${r.days} day${r.days > 1 ? 's' : ''}</span>
+                        </td>
+                        <td class="px-4 py-3.5">${getStatusBadge(r.status)}</td>
+                        <td class="px-6 py-3.5 text-right">${actionHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const balBody = document.getElementById('leaveBalancesBody');
+            balBody.innerHTML = state.leaveBalances.map(b => {
+                const emp = getEmp(b.empId);
+                if (!emp) return '';
+                return `
+                    <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                        <td class="px-6 py-3 font-semibold text-slate-900 dark:text-white">${emp.firstName} ${emp.lastName}</td>
+                        <td class="px-4 py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-bold text-xs">${b.casual}</span></td>
+                        <td class="px-4 py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-bold text-xs">${b.sick}</span></td>
+                        <td class="px-4 py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 font-bold text-xs">${b.earned}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // CHARTS
+        // ==========================================
+        function updateCharts() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.5)' : 'rgba(226, 232, 240, 0.8)';
+
+            const presentCount = state.todayAttendance.filter(a => a.status === 'Present').length;
+            const lateCount = state.todayAttendance.filter(a => a.status === 'Late').length;
+            const absentCount = state.todayAttendance.filter(a => a.status === 'Absent').length;
+            const leaveCount = state.todayAttendance.filter(a => a.status === 'On Leave').length;
+
+            // Weekly Bar Chart
+            const weeklyCtx = document.getElementById('weeklyAttendanceChart').getContext('2d');
+            if (weeklyChart) weeklyChart.destroy();
+            weeklyChart = new Chart(weeklyCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Today'],
+                    datasets: [
+                        { label: 'Present', data: [5, 4, 6, 5, 4, presentCount], backgroundColor: '#10b981', borderRadius: 6 },
+                        { label: 'Late', data: [1, 1, 0, 1, 1, lateCount], backgroundColor: '#f59e0b', borderRadius: 6 },
+                        { label: 'Absent / Leave', data: [0, 1, 0, 0, 1, absentCount + leaveCount], backgroundColor: '#ef4444', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { color: textColor, usePointStyle: true, boxWidth: 8 } } },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { color: textColor } },
+                        y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, stepSize: 1 } }
+                    }
+                }
+            });
+
+            // Doughnut Breakdown Chart
+            const breakCtx = document.getElementById('todayBreakdownChart').getContext('2d');
+            if (breakdownChart) breakdownChart.destroy();
+            breakdownChart = new Chart(breakCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Late', 'Absent', 'On Leave'],
+                    datasets: [{
+                        data: [presentCount, lateCount, absentCount, leaveCount],
+                        backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#0ea5e9'],
+                        borderWidth: 0,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, boxWidth: 8, padding: 14 } }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // EVENT HANDLERS
+        // ==========================================
+        function openAddEmployeeModal() {
+            const modal = document.getElementById('addEmployeeModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAddEmployeeModal() {
+            const modal = document.getElementById('addEmployeeModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('addEmployeeForm').reset();
+        }
+
+        function handleAddEmployee(e) {
+            e.preventDefault();
+            const firstName = document.getElementById('newEmpFirst').value.trim();
+            const lastName = document.getElementById('newEmpLast').value.trim();
+            const email = document.getElementById('newEmpEmail').value.trim();
+            const role = document.getElementById('newEmpRole').value.trim();
+            const dept = document.getElementById('newEmpDept').value;
+            const joinDate = document.getElementById('newEmpJoinDate').value;
+
+            const newId = Math.max(...state.employees.map(emp => emp.id), 0) + 1;
+            const color = avatarColors[newId % avatarColors.length];
+
+            state.employees.push({ id: newId, firstName, lastName, email, role, dept, joinDate, status: 'Active', color });
+            state.todayAttendance.push({ empId: newId, checkIn: '09:00', checkOut: '18:00', status: 'Present' });
+            state.monthlySummary.push({ empId: newId, present: 1, late: 0, absent: 0, leave: 0 });
+            state.leaveBalances.push({ empId: newId, casual: 12, sick: 10, earned: 15 });
+
+            closeAddEmployeeModal();
+            populateEmployeeSelects();
+            renderDashboard();
+            renderEmployees();
+            renderMonthlySummary();
+            renderLeaves();
+
+            showToast('Employee Added', `${firstName} ${lastName} inserted & leave balances initialized.`, 'success');
+        }
+
+        function handleMarkAttendance(e) {
+            e.preventDefault();
+            const empId = Number(document.getElementById('attEmpSelect').value);
+            const checkIn = document.getElementById('attCheckIn').value || null;
+            const checkOut = document.getElementById('attCheckOut').value || null;
+            const status = document.getElementById('attStatusSelect').value;
+
+            const existing = state.todayAttendance.find(a => a.empId === empId);
+            const prevStatus = existing ? existing.status : null;
+
+            if (existing) {
+                existing.checkIn = (status === 'Absent' || status === 'On Leave') ? null : checkIn;
+                existing.checkOut = (status === 'Absent' || status === 'On Leave') ? null : checkOut;
+                existing.status = status;
+            } else {
+                state.todayAttendance.push({ empId, checkIn, checkOut, status });
+            }
+
+            // Update Monthly Summary View counts dynamically
+            const summaryRow = state.monthlySummary.find(s => s.empId === empId);
+            if (summaryRow && prevStatus !== status) {
+                if (prevStatus === 'Present') summaryRow.present = Math.max(0, summaryRow.present - 1);
+                if (prevStatus === 'Late') summaryRow.late = Math.max(0, summaryRow.late - 1);
+                if (prevStatus === 'Absent') summaryRow.absent = Math.max(0, summaryRow.absent - 1);
+                if (prevStatus === 'On Leave') summaryRow.leave = Math.max(0, summaryRow.leave - 1);
+
+                if (status === 'Present') summaryRow.present += 1;
+                if (status === 'Late') summaryRow.late += 1;
+                if (status === 'Absent') summaryRow.absent += 1;
+                if (status === 'On Leave') summaryRow.leave += 1;
+            }
+
+            const emp = getEmp(empId);
+            renderDashboard();
+            renderMonthlySummary();
+            showToast('Attendance Updated', `${emp.firstName} ${emp.lastName} marked as ${status}. Monthly SQL VIEW refreshed.`, 'success');
+        }
+
+        function handleApplyLeave(e) {
+            e.preventDefault();
+            const empId = Number(document.getElementById('leaveEmpSelect').value);
+            const type = document.getElementById('leaveTypeSelect').value;
+            const startDate = document.getElementById('leaveStartDate').value;
+            const endDate = document.getElementById('leaveEndDate').value;
+            const reason = document.getElementById('leaveReason').value.trim();
+
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            if (end < start) {
+                showToast('CHECK Constraint Error', 'end_date must be greater than or equal to start_date.', 'warning');
+                return;
+            }
+
+            const days = Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
+            const newReqId = Math.max(...state.leaveRequests.map(r => r.id), 100) + 1;
+
+            state.leaveRequests.unshift({
+                id: newReqId,
+                empId,
+                type,
+                startDate,
+                endDate,
+                days,
+                reason,
+                status: 'Pending'
+            });
+
+            document.getElementById('leaveForm').reset();
+            setDefaultDates();
+            renderDashboard();
+            renderLeaves();
+            showToast('Leave Request Submitted', `Pending request #${newReqId} (${days}d) added to Leave_Requests.`, 'success');
+        }
+
+        function handleLeaveAction(reqId, action) {
+            const req = state.leaveRequests.find(r => r.id === reqId);
+            if (!req || req.status !== 'Pending') return;
+
+            req.status = action;
+            const emp = getEmp(req.empId);
+
+            if (action === 'Approved') {
+                const bal = state.leaveBalances.find(b => b.empId === req.empId);
+                if (bal) {
+                    if (req.type === 'Casual Leave') bal.casual = Math.max(0, bal.casual - req.days);
+                    if (req.type === 'Sick Leave') bal.sick = Math.max(0, bal.sick - req.days);
+                    if (req.type === 'Earned Leave') bal.earned = Math.max(0, bal.earned - req.days);
+                }
+                showToast('Trigger Fired: after_leave_approved', `Deducted ${req.days} day(s) of ${req.type} for ${emp.firstName} ${emp.lastName} and updated Leave_Balances.`, 'info');
+            } else {
+                showToast('Request Rejected', `Leave request #${req.id} for ${emp.firstName} ${emp.lastName} was rejected.`, 'warning');
+            }
+
+            renderDashboard();
+            renderLeaves();
+        }
+
+        function setDefaultDates() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            document.getElementById('attDateInput').value = todayStr;
+            document.getElementById('leaveStartDate').value = todayStr;
+            document.getElementById('leaveEndDate').value = todayStr;
+            document.getElementById('newEmpJoinDate').value = todayStr;
+        }
+
+        // ==========================================
+        // INITIALIZE APP
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            setDefaultDates();
+            startLiveClock();
+            populateEmployeeSelects();
+            renderDashboard();
+            renderEmployees();
+            renderMonthlySummary();
+            renderLeaves();
+        });
+    </script>
+</body>
+</html>
